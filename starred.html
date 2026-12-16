@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en" style="background: black">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stock Analysis - Starred</title>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #000;
+        --surface: #0a0a0a;
+        --raised: #141414;
+        --control: #1a1a1a;
+        --control-hover: #222;
+        --border: #222;
+        --text: #d4d4d4;
+        --muted: #999;
+        --star: #fbbf24;
+        --star-bg: #1f1a0d;
+        --star-border: #5c4613;
+        --good: #10b981;
+        --warn: #f59e0b;
+        --bad: #ef4444;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Inter", "Segoe UI", Tahoma, sans-serif;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      a {
+        color: inherit;
+      }
+      button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      .wrap {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 10px;
+      }
+
+      /* header */
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 10px 15px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin-bottom: 10px;
+      }
+      .bar h1 {
+        font-size: 1.4rem;
+        font-weight: 600;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-right: auto;
+      }
+      .bar h1 i {
+        color: var(--star);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        background: var(--control);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        cursor: pointer;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        background: var(--control-hover);
+      }
+      .btn.icon {
+        padding: 6px 9px;
+      }
+      .btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .search {
+        flex: 1 1 200px;
+        max-width: 320px;
+        padding: 6px 10px;
+        background: var(--control);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+      }
+      .sync-status {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      /* sync panel */
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 14px 15px;
+        margin-bottom: 10px;
+      }
+      .panel p {
+        margin: 0 0 10px;
+        color: var(--muted);
+      }
+      .panel .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .panel input {
+        flex: 1 1 280px;
+        padding: 6px 10px;
+        background: var(--control);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+      }
+
+      /* sections */
+      .section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin-bottom: 10px;
+      }
+      .section-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+      }
+      .section-head .toggle {
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 1.15rem;
+        font-weight: 600;
+        margin-right: auto;
+        text-align: left;
+      }
+      .section-head .toggle i {
+        width: 14px;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      .count {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--muted);
+        background: var(--control);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 0 8px;
+      }
+      .section.collapsed .list {
+        display: none;
+      }
+      .list {
+        padding: 0 10px 10px;
+        min-height: 12px;
+      }
+      .empty {
+        color: var(--muted);
+        padding: 4px 4px 8px;
+        font-size: 0.9rem;
+      }
+      .list.drop-target {
+        outline: 1px dashed var(--star-border);
+        outline-offset: -4px;
+        border-radius: 8px;
+      }
+
+      /* item */
+      .item {
+        background: var(--raised);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 4px 10px;
+      }
+      .item.dragging {
+        opacity: 0.4;
+      }
+      .drop-line {
+        height: 3px;
+        background: var(--star);
+        border-radius: 2px;
+        margin: -2px 0 6px;
+      }
+      .rank {
+        grid-row: span 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        color: var(--muted);
+        font-size: 0.85rem;
+        font-weight: 600;
+        padding-top: 2px;
+      }
+      .handle {
+        cursor: grab;
+        color: #555;
+        padding: 2px 4px;
+      }
+      .item-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .company {
+        font-size: 1.1rem;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .company:hover {
+        text-decoration: underline;
+      }
+      .tag {
+        font-size: 0.78rem;
+        padding: 1px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--control);
+        color: var(--muted);
+      }
+      .ret {
+        font-weight: 700;
+        font-size: 0.85rem;
+        padding: 1px 8px;
+        border-radius: 999px;
+        color: #fff;
+      }
+      .ret.good {
+        background: #047857;
+      }
+      .ret.ok {
+        background: #92400e;
+      }
+      .ret.bad {
+        background: #991b1b;
+      }
+      .ret.none {
+        background: #333;
+      }
+      .meta {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .summary {
+        color: #bdbdbd;
+        cursor: pointer;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .summary.open {
+        display: block;
+      }
+      .notes {
+        width: 100%;
+        min-height: 34px;
+        resize: vertical;
+        padding: 6px 10px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        margin-top: 4px;
+      }
+      .actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 4px;
+      }
+      .actions select {
+        padding: 5px 8px;
+        background: var(--control);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+      }
+      .actions .spacer {
+        flex: 1;
+      }
+      .add-section {
+        display: flex;
+        gap: 8px;
+        margin: 4px 0 40px;
+      }
+      .add-section input {
+        flex: 0 1 260px;
+        padding: 6px 10px;
+        background: var(--control);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+      }
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        transform: translateX(-50%);
+        background: var(--control);
+        border: 1px solid #333;
+        border-radius: 10px;
+        padding: 8px 10px 8px 16px;
+        display: none;
+        align-items: center;
+        gap: 12px;
+        z-index: 10;
+      }
+      .toast.show {
+        display: flex;
+      }
+      .hidden {
+        display: none !important;
+      }
+      @media (max-width: 600px) {
+        .bar h1 {
+          font-size: 1.2rem;
+        }
+        .label-wide {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="bar">
+        <h1><i class="fas fa-star"></i> Starred <span class="count" data-star-count></span></h1>
+        <input id="search" class="search" type="search" placeholder="Filter…" />
+        <span id="syncStatus" class="sync-status"></span>
+        <button id="syncBtn" class="btn" title="Sync between devices"><i class="fas fa-rotate"></i><span class="label-wide">Sync</span></button>
+        <button id="exportBtn" class="btn icon" title="Download a backup"><i class="fas fa-download"></i></button>
+        <label class="btn icon" title="Import a backup (merges)"><i class="fas fa-upload"></i><input id="importFile" type="file" accept="application/json" hidden /></label>
+        <a class="btn" href="./"><i class="fas fa-calendar"></i><span class="label-wide">Calendar</span></a>
+      </div>
+
+      <div id="syncPanel" class="panel hidden">
+        <p>
+          Stars are saved in this browser. To share them between devices, paste a GitHub token that has
+          only the <b>gist</b> scope (<a href="https://github.com/settings/tokens/new?scopes=gist&description=stock-analysis%20stars" target="_blank" rel="noopener">create one</a>).
+          The stars go into a private gist; on another device paste the same token and it finds that gist.
+          The token stays in this browser's storage.
+        </p>
+        <div class="row" id="connectRow">
+          <input id="tokenInput" type="password" placeholder="ghp_…" autocomplete="off" />
+          <button id="connectBtn" class="btn">Connect</button>
+        </div>
+        <div class="row hidden" id="connectedRow">
+          <button id="syncNowBtn" class="btn"><i class="fas fa-rotate"></i> Sync now</button>
+          <button id="disconnectBtn" class="btn">Disconnect this browser</button>
+        </div>
+      </div>
+
+      <div id="sections"></div>
+
+      <form class="add-section" id="addSectionForm">
+        <input id="newSection" placeholder="New section name" />
+        <button class="btn" type="submit"><i class="fas fa-plus"></i> Add section</button>
+      </form>
+    </div>
+
+    <div class="toast" id="toast"><span id="toastText"></span><button class="btn" id="toastUndo">Undo</button></div>
+
+    <script src="star.js"></script>
+    <script>
+      const S = window.SAStars;
+      const $ = (id) => document.getElementById(id);
+      const collapsed = new Set(JSON.parse(localStorage.getItem("sa-stars-collapsed") || "[]"));
+      let filter = "";
+      let dragId = null;
+      let notesFocus = null; // keep typing focus across re-renders
+
+      function h(tag, attrs = {}, ...children) {
+        const el = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v == null || v === false) continue;
+          if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+          else if (k === "class") el.className = v;
+          else el.setAttribute(k, v === true ? "" : v);
+        }
+        for (const c of children.flat()) {
+          if (c == null || c === false) continue;
+          el.append(c.nodeType ? c : document.createTextNode(String(c)));
+        }
+        return el;
+      }
+
+      function retClass(ret) {
+        const n = parseFloat(String(ret).replace(/[^\d.\-]/g, ""));
+        if (isNaN(n)) return "none";
+        return n >= 50 ? "good" : n >= 0 ? "ok" : "bad";
+      }
+
+      function fmtDate(d) {
+        if (!d) return "";
+        const dt = new Date(d + "T00:00:00");
+        return isNaN(dt) ? d : dt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+      }
+
+      function metaLine(item) {
+        const m = item.metrics || {};
+        const pick = [
+          ["Market Cap", "MCap"],
+          ["P/E Ratio", "P/E"],
+          ["EV/S Ratio", "EV/S"],
+          ["Sales", "Sales"],
+          ["Debt", "Debt"],
+          ["Promoter Holding", "Promoter"],
+        ];
+        const parts = pick.filter(([k]) => m[k]).map(([k, label]) => `${label} ${m[k]}`);
+        if (item.growth) parts.push(item.growth);
+        return parts.join(" · ");
+      }
+
+      function matches(item) {
+        if (!filter) return true;
+        const hay = [item.company, item.summary, item.notes, item.kind, item.date].join(" ").toLowerCase();
+        return filter.split(/\s+/).every((w) => hay.includes(w));
+      }
+
+      function renderItem(item, index, total, sections) {
+        const notes = h("textarea", {
+          class: "notes",
+          rows: item.notes ? 2 : 1,
+          placeholder: "Notes…",
+          "data-id": item.id,
+        });
+        notes.value = item.notes || "";
+        let t;
+        notes.addEventListener("input", () => {
+          clearTimeout(t);
+          t = setTimeout(() => S.setNotes(item.id, notes.value), 600);
+        });
+        notes.addEventListener("blur", () => {
+          clearTimeout(t);
+          S.setNotes(item.id, notes.value);
+        });
+
+        const move = h(
+          "select",
+          {
+            title: "Move to section",
+            onchange: (e) => S.moveToSection(item.id, e.target.value),
+          },
+          sections.map((s) => {
+            const o = h("option", { value: s.id }, s.id === item.section ? s.name : "→ " + s.name);
+            if (s.id === item.section) o.selected = true;
+            return o;
+          })
+        );
+
+        const el = h(
+          "div",
+          { class: "item", "data-id": item.id },
+          h(
+            "div",
+            { class: "rank" },
+            h("span", { class: "handle", title: "Drag to reorder", draggable: "true" }, h("i", { class: "fas fa-grip-vertical" })),
+            "#" + (index + 1)
+          ),
+          h(
+            "div",
+            { class: "item-top" },
+            item.screenerUrl
+              ? h("a", { class: "company", href: item.screenerUrl, target: "_blank", rel: "noopener" }, item.company)
+              : h("span", { class: "company" }, item.company),
+            h("span", { class: "tag" }, item.kind === "concall" ? "Concall" : "Announcement"),
+            h("span", { class: "tag" }, fmtDate(item.date)),
+            item.ret ? h("span", { class: "ret " + retClass(item.ret) }, item.ret) : null
+          ),
+          h("div", { class: "meta" }, metaLine(item)),
+          h(
+            "div",
+            {},
+            item.summary
+              ? h("div", { class: "summary", title: "Click to expand", onclick: (e) => e.currentTarget.classList.toggle("open") }, item.summary)
+              : null,
+            notes,
+            h(
+              "div",
+              { class: "actions" },
+              h("button", { class: "btn icon", title: "Higher priority", disabled: index === 0, onclick: () => S.shift(item.id, -1) }, h("i", { class: "fas fa-arrow-up" })),
+              h("button", { class: "btn icon", title: "Lower priority", disabled: index === total - 1, onclick: () => S.shift(item.id, 1) }, h("i", { class: "fas fa-arrow-down" })),
+              move,
+              h("span", { class: "spacer" }),
+              h("a", { class: "btn", href: item.reportUrl, target: "_blank", rel: "noopener", title: "Open the card in its report" }, h("i", { class: "fas fa-file-lines" }), h("span", { class: "label-wide" }, "Report")),
+              item.docUrl
+                ? h("a", { class: "btn", href: item.docUrl, target: "_blank", rel: "noopener", title: "Announcement PDF" }, h("i", { class: "fas fa-file-pdf" }), h("span", { class: "label-wide" }, "PDF"))
+                : null,
+              h("button", { class: "btn icon", title: "Unstar", onclick: () => unstar(item) }, h("i", { class: "fas fa-xmark" }))
+            )
+          )
+        );
+
+        const handle = el.querySelector(".handle");
+        handle.addEventListener("dragstart", (e) => {
+          dragId = item.id;
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", item.id);
+          e.dataTransfer.setDragImage(el, 20, 20);
+          requestAnimationFrame(() => el.classList.add("dragging"));
+        });
+        handle.addEventListener("dragend", () => {
+          dragId = null;
+          el.classList.remove("dragging");
+          clearDropMarks();
+        });
+        return el;
+      }
+
+      function clearDropMarks() {
+        document.querySelectorAll(".drop-line").forEach((x) => x.remove());
+        document.querySelectorAll(".drop-target").forEach((x) => x.classList.remove("drop-target"));
+      }
+
+      // Index among the list's items (excluding the dragged one) where the drop lands
+      function dropIndex(list, y) {
+        const items = Array.from(list.querySelectorAll(".item")).filter((x) => x.dataset.id !== dragId);
+        const i = items.findIndex((x) => {
+          const r = x.getBoundingClientRect();
+          return y < r.top + r.height / 2;
+        });
+        return { items, index: i === -1 ? items.length : i };
+      }
+
+      function wireDrop(list, sectionId) {
+        list.addEventListener("dragover", (e) => {
+          if (!dragId) return;
+          e.preventDefault();
+          clearDropMarks();
+          list.classList.add("drop-target");
+          const { items, index } = dropIndex(list, e.clientY);
+          const line = h("div", { class: "drop-line" });
+          if (items[index]) list.insertBefore(line, items[index]);
+          else list.appendChild(line);
+        });
+        list.addEventListener("dragleave", (e) => {
+          if (!list.contains(e.relatedTarget)) clearDropMarks();
+        });
+        list.addEventListener("drop", (e) => {
+          if (!dragId) return;
+          e.preventDefault();
+          const { index } = dropIndex(list, e.clientY);
+          const id = dragId;
+          dragId = null;
+          clearDropMarks();
+          S.placeAt(id, sectionId, index);
+        });
+      }
+
+      function render() {
+        // don't rebuild under the cursor while a note is being typed
+        if (document.activeElement && document.activeElement.classList.contains("notes")) {
+          notesFocus = document.activeElement.dataset.id;
+          return;
+        }
+        const root = $("sections");
+        root.replaceChildren();
+        const sections = S.sections();
+        sections.forEach((sec, si) => {
+          const all = S.itemsIn(sec.id);
+          const shown = all.filter(matches);
+          const isCollapsed = collapsed.has(sec.id);
+          const list = h("div", { class: "list" });
+          if (!shown.length) list.append(h("div", { class: "empty" }, filter ? "No matches" : "Nothing here yet"));
+          shown.forEach((item) => list.append(renderItem(item, all.indexOf(item), all.length, sections)));
+          wireDrop(list, sec.id);
+
+          const block = h(
+            "div",
+            { class: "section" + (isCollapsed ? " collapsed" : "") },
+            h(
+              "div",
+              { class: "section-head" },
+              h(
+                "button",
+                {
+                  class: "toggle",
+                  onclick: () => {
+                    isCollapsed ? collapsed.delete(sec.id) : collapsed.add(sec.id);
+                    localStorage.setItem("sa-stars-collapsed", JSON.stringify([...collapsed]));
+                    render();
+                  },
+                },
+                h("i", { class: "fas " + (isCollapsed ? "fa-chevron-right" : "fa-chevron-down") }),
+                sec.name,
+                h("span", { class: "count" }, filter ? `${shown.length}/${all.length}` : all.length)
+              ),
+              h("button", { class: "btn icon", title: "Move section up", disabled: si === 0, onclick: () => S.moveSection(sec.id, -1) }, h("i", { class: "fas fa-chevron-up" })),
+              h("button", { class: "btn icon", title: "Move section down", disabled: si === sections.length - 1, onclick: () => S.moveSection(sec.id, 1) }, h("i", { class: "fas fa-chevron-down" })),
+              h("button", {
+                class: "btn icon",
+                title: "Rename",
+                onclick: () => {
+                  const name = prompt("Section name", sec.name);
+                  if (name) S.renameSection(sec.id, name);
+                },
+              }, h("i", { class: "fas fa-pen" })),
+              h("button", {
+                class: "btn icon",
+                title: all.length ? "Move its items out first" : "Delete section",
+                disabled: all.length > 0 || sections.length <= 1,
+                onclick: () => S.removeSection(sec.id),
+              }, h("i", { class: "fas fa-trash" }))
+            ),
+            list
+          );
+          root.append(block);
+        });
+      }
+
+      // ---- unstar with undo ----
+      let undoId = null;
+      let toastTimer = null;
+      function unstar(item) {
+        S.unstar(item.id);
+        undoId = item.id;
+        $("toastText").textContent = `Unstarred ${item.company}`;
+        $("toast").classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => $("toast").classList.remove("show"), 6000);
+      }
+      $("toastUndo").addEventListener("click", () => {
+        if (undoId) S.restore(undoId);
+        undoId = null;
+        $("toast").classList.remove("show");
+      });
+
+      // ---- header controls ----
+      $("search").addEventListener("input", (e) => {
+        filter = e.target.value.trim().toLowerCase();
+        render();
+      });
+
+      $("addSectionForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        S.addSection($("newSection").value);
+        $("newSection").value = "";
+      });
+
+      $("exportBtn").addEventListener("click", () => {
+        const blob = new Blob([S.exportJson()], { type: "application/json" });
+        const a = h("a", { href: URL.createObjectURL(blob), download: `starred-${new Date().toISOString().slice(0, 10)}.json` });
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      $("importFile").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          S.importJson(await file.text());
+        } catch (err) {
+          alert("Import failed: " + err.message);
+        }
+        e.target.value = "";
+      });
+
+      // ---- sync ----
+      function renderSync() {
+        $("syncStatus").textContent = S.syncStatus();
+        $("connectRow").classList.toggle("hidden", S.syncConnected());
+        $("connectedRow").classList.toggle("hidden", !S.syncConnected());
+      }
+      $("syncBtn").addEventListener("click", () => $("syncPanel").classList.toggle("hidden"));
+      $("connectBtn").addEventListener("click", async () => {
+        const token = $("tokenInput").value.trim();
+        if (!token) return;
+        $("connectBtn").disabled = true;
+        try {
+          await S.connectSync(token);
+          $("tokenInput").value = "";
+        } catch (e) {
+          // status line shows the error
+        }
+        $("connectBtn").disabled = false;
+        renderSync();
+      });
+      $("syncNowBtn").addEventListener("click", () => S.syncNow());
+      $("disconnectBtn").addEventListener("click", () => {
+        S.disconnectSync();
+        renderSync();
+      });
+
+      S.onSyncStatus(renderSync);
+      S.subscribe(render);
+      document.addEventListener("focusout", (e) => {
+        if (notesFocus && e.target.classList && e.target.classList.contains("notes")) {
+          notesFocus = null;
+          setTimeout(render, 0);
+        }
+      });
+      renderSync();
+      render();
+    </script>
+  </body>
+</html>
