@@ -582,6 +582,20 @@
         return n >= 100 ? "ret-great" : n >= 50 ? "ret-good" : n >= 0 ? "ret-ok" : "ret-bad";
       }
 
+      // Return with the current formula, from the card's own P/E and CAGR: future EPS valued at
+      // min(P/E, 10), so cheap stocks get nothing from re-rating and Screener's EPS field is not used.
+      // Cards from older reports were published with the old formula; this keeps them comparable.
+      const EXIT_PE = 10;
+      function projectedReturn(item) {
+        if (item.kind !== "concall") return item.ret || "";
+        const g = /CAGR:\s*(-?[\d.]+)%\s*over\s*(-?\d+)\s*years?/.exec(item.growth || "");
+        if (!g) return item.ret || "";
+        const pe = parseFloat(((item.metrics || {})["P/E Ratio"] || "").replace(/,/g, ""));
+        if (!(pe > 0)) return "No earnings";
+        const v = ((Math.min(pe, EXIT_PE) / pe) * Math.pow(1 + parseFloat(g[1]) / 100, parseInt(g[2], 10)) - 1) * 100;
+        return v.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
+      }
+
       function fmtDate(d) {
         if (!d) return "";
         const dt = new Date(d + "T00:00:00");
@@ -668,7 +682,10 @@
                   : null
               )
             ),
-            item.ret ? h("div", { class: "price-change " + retClass(item.ret) }, item.ret) : null
+            (() => {
+              const ret = projectedReturn(item);
+              return ret ? h("div", { class: "price-change " + retClass(ret) }, ret) : null;
+            })()
           ),
           tiles.length ? h("div", { class: "metrics-grid" }, tiles) : null,
           item.growth ? h("div", { class: "growth-indicator" }, icon("fas fa-chart-line"), item.growth) : null,
