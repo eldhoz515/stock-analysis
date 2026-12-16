@@ -215,6 +215,7 @@
 
       /* cards, styled like the report cards */
       .card {
+        scroll-margin-top: 12px;
         background: linear-gradient(135deg, #0a0a0a 0%, #141414 100%);
         border: 1px solid var(--border);
         border-radius: 20px;
@@ -912,6 +913,27 @@
       $("disconnectBtn").addEventListener("click", () => {
         S.disconnectSync();
         renderSync();
+      });
+
+      // Arrow keys move card to card, like the report pages (Home/End: first/last card)
+      document.addEventListener("keydown", (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+        const cards = Array.from(document.querySelectorAll(".section:not(.collapsed) .card"));
+        if (!cards.length) return;
+        const tops = cards.map((c) => c.getBoundingClientRect().top - 12); // 12 = scroll-margin-top
+        let target;
+        if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+          target = tops.findIndex((t) => t > 2); // next card below the top of the screen
+          if (target === -1) return;
+        } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+          target = tops.map((t) => t < -2).lastIndexOf(true); // previous card above it
+        } else if (e.key === "Home") target = 0;
+        else if (e.key === "End") target = cards.length - 1;
+        else return;
+        e.preventDefault();
+        if (target === -1) window.scrollTo({ top: 0, behavior: "smooth" });
+        else cards[target].scrollIntoView({ behavior: "smooth", block: "start" });
       });
 
       // notes boxes grow with their text; re-measure once fonts load or the width changes
