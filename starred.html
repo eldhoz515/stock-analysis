@@ -583,17 +583,26 @@
         return n >= 100 ? "ret-great" : n >= 50 ? "ret-good" : n >= 0 ? "ret-ok" : "ret-bad";
       }
 
-      // Return with the current formula, from the card's own P/E and CAGR: future EPS valued at
-      // min(P/E, 10), so cheap stocks get nothing from re-rating and Screener's EPS field is not used.
-      // Cards from older reports were published with the old formula; this keeps them comparable.
+      // Return with the current formula for cards from reports published before it
+      // (up to 14 Dec 2026; later reports already use it): future EPS valued at min(P/E, 10),
+      // with EPS the higher of Screener's EPS field and price / P/E so no company is hidden.
+      // The old badge was (10 x EPS field / price) x growth - 1, so it gives back price / EPS field.
       const EXIT_PE = 10;
+      const FORMULA_CHANGED = "2026-12-15";
       function projectedReturn(item) {
-        if (item.kind !== "concall") return item.ret || "";
+        if (item.kind !== "concall" || (item.date || "") >= FORMULA_CHANGED) return item.ret || "";
         const g = /CAGR:\s*(-?[\d.]+)%\s*over\s*(-?\d+)\s*years?/.exec(item.growth || "");
         if (!g) return item.ret || "";
         const pe = parseFloat(((item.metrics || {})["P/E Ratio"] || "").replace(/,/g, ""));
         if (!(pe > 0)) return "No earnings";
-        const v = ((Math.min(pe, EXIT_PE) / pe) * Math.pow(1 + parseFloat(g[1]) / 100, parseInt(g[2], 10)) - 1) * 100;
+        const growth = Math.pow(1 + parseFloat(g[1]) / 100, parseInt(g[2], 10));
+        let peUsed = pe;
+        const old = parseFloat(String(item.ret || "").replace(/[^\d.\-]/g, ""));
+        if (!isNaN(old) && old > -100) {
+          const peOnEpsField = (EXIT_PE * growth) / (old / 100 + 1);
+          if (peOnEpsField < peUsed) peUsed = peOnEpsField; // higher EPS
+        }
+        const v = ((Math.min(peUsed, EXIT_PE) / peUsed) * growth - 1) * 100;
         return v.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
       }
 
