@@ -436,6 +436,8 @@
         padding:12px 20px; border-radius:12px; background:#1a1a1a; border:1px solid #222; margin-top:10px;
         cursor:pointer; font:inherit; font-weight:600; transition:all .2s ease; }
       .sa-star-btn:hover { background:#222; }
+      .sa-star-btn:focus, .sa-star-btn:focus-visible { outline:none; box-shadow:none; }
+      .sa-star-btn { -webkit-tap-highlight-color:transparent; }
       .sa-star-btn.on { color:#fbbf24; border-color:#5c4613; background:#1f1a0d; }
       .sa-toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:1001; background:#1a1a1a;
         color:#d4d4d4; border:1px solid #333; border-radius:10px; padding:10px 16px; font-size:.95rem;
