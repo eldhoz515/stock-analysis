@@ -2,7 +2,7 @@
  * Stars for the stock-analysis reports.
  *
  * - On a report page: adds a Star button to every concall / announcement card,
- *   "s" toggles the star on the card in view, and a floating link opens starred.html.
+ *   and "s" toggles the star on the card in view. starred.html is linked from the calendar.
  * - Saves a copy of each starred card in localStorage, so starred.html can list
  *   them without reopening old reports.
  * - Optional sync across devices through a private GitHub Gist (token with only
@@ -437,10 +437,6 @@
         cursor:pointer; font:inherit; font-weight:600; transition:all .2s ease; }
       .sa-star-btn:hover { background:#222; }
       .sa-star-btn.on { color:#fbbf24; border-color:#5c4613; background:#1f1a0d; }
-      .sa-fab { position:fixed; right:20px; bottom:20px; z-index:1000; display:flex; align-items:center; gap:8px;
-        background:#1f1a0d; color:#fbbf24; border:1px solid #5c4613; border-radius:999px; padding:10px 16px;
-        font-weight:600; text-decoration:none; box-shadow:0 4px 16px rgba(0,0,0,.6); }
-      .sa-fab:hover { color:#fde68a; background:#2a2312; }
       .sa-toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:1001; background:#1a1a1a;
         color:#d4d4d4; border:1px solid #333; border-radius:10px; padding:10px 16px; font-size:.95rem;
         opacity:0; transition:opacity .2s ease; pointer-events:none; }
@@ -495,19 +491,12 @@
       }
     }
 
-    const fab = document.createElement("a");
-    fab.className = "sa-fab";
-    fab.href = SITE_BASE + "starred.html";
-    fab.title = "Starred items";
-    document.body.appendChild(fab);
-
     function render() {
       entries.forEach(({ data, btn }) => {
         const on = api.isStarred(data.id);
         btn.classList.toggle("on", on);
         btn.innerHTML = on ? '<i class="fas fa-star"></i> Starred' : '<i class="far fa-star"></i> Star';
       });
-      fab.innerHTML = `<i class="fas fa-star"></i> ${api.count()}`;
     }
     api.subscribe(render);
     render();
