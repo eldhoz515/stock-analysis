@@ -424,6 +424,8 @@
       screenerUrl,
       docUrl,
       ret: text(card.querySelector(".price-change")),
+      retAlt: text(card.querySelector(".price-change-alt")),
+      retAltTitle: (card.querySelector(".price-change-alt") || {}).title || "",
       growth: text(card.querySelector(".growth-indicator")),
       metrics,
       summary,

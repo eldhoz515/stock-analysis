@@ -310,6 +310,20 @@
         border: 1px solid var(--border);
         white-space: nowrap;
       }
+      .price-block {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+      }
+      .price-change-alt {
+        color: #9ca3af;
+        font-size: 0.95rem;
+        font-weight: 600;
+        padding-right: 12px;
+        white-space: nowrap;
+        cursor: help;
+      }
       .ret-great {
         background: linear-gradient(135deg, #059669, #16a34a);
       }
@@ -477,6 +491,9 @@
         }
       }
       @media (max-width: 768px) {
+        .price-block {
+          align-items: flex-start;
+        }
         .wrap {
           padding: 16px 12px 60px;
         }
@@ -587,23 +604,31 @@
       // (up to 14 Dec 2026; later reports already use it): future EPS valued at min(P/E, 10),
       // with EPS the higher of Screener's EPS field and price / P/E so no company is hidden.
       // The old badge was (10 x EPS field / price) x growth - 1, so it gives back price / EPS field.
+      // When the two EPS differ by EPS_MISMATCH or more, the return on the lower one is shown too.
       const EXIT_PE = 10;
+      const EPS_MISMATCH = 1.1;
       const FORMULA_CHANGED = "2026-12-15";
+      const fmtPct = (v) => v.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
       function projectedReturn(item) {
-        if (item.kind !== "concall" || (item.date || "") >= FORMULA_CHANGED) return item.ret || "";
+        const asPublished = { ret: item.ret || "", alt: item.retAlt || "", altTitle: item.retAltTitle || "" };
+        if (item.kind !== "concall" || (item.date || "") >= FORMULA_CHANGED) return asPublished;
         const g = /CAGR:\s*(-?[\d.]+)%\s*over\s*(-?\d+)\s*years?/.exec(item.growth || "");
-        if (!g) return item.ret || "";
+        if (!g) return asPublished;
         const pe = parseFloat(((item.metrics || {})["P/E Ratio"] || "").replace(/,/g, ""));
-        if (!(pe > 0)) return "No earnings";
+        if (!(pe > 0)) return { ret: "No earnings", alt: "", altTitle: "" };
         const growth = Math.pow(1 + parseFloat(g[1]) / 100, parseInt(g[2], 10));
-        let peUsed = pe;
+        const at = (peX) => ((Math.min(peX, EXIT_PE) / peX) * growth - 1) * 100;
+        const pes = [pe];
         const old = parseFloat(String(item.ret || "").replace(/[^\d.\-]/g, ""));
-        if (!isNaN(old) && old > -100) {
-          const peOnEpsField = (EXIT_PE * growth) / (old / 100 + 1);
-          if (peOnEpsField < peUsed) peUsed = peOnEpsField; // higher EPS
+        if (!isNaN(old) && old > -100) pes.push((EXIT_PE * growth) / (old / 100 + 1)); // P/E on the EPS field
+        const peUsed = Math.min(...pes); // higher EPS
+        const peAlt = Math.max(...pes);
+        const out = { ret: fmtPct(at(peUsed)), alt: "", altTitle: "" };
+        if (peAlt / peUsed >= EPS_MISMATCH) {
+          out.alt = `or ${fmtPct(at(peAlt))} at P/E ${peAlt.toFixed(1)}`;
+          out.altTitle = `Screener's EPS and P/E disagree. The badge uses the higher EPS (P/E ${peUsed.toFixed(1)}); this uses the lower one (P/E ${peAlt.toFixed(1)}).`;
         }
-        const v = ((Math.min(peUsed, EXIT_PE) / peUsed) * growth - 1) * 100;
-        return v.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
+        return out;
       }
 
       function fmtDate(d) {
@@ -693,8 +718,14 @@
               )
             ),
             (() => {
-              const ret = projectedReturn(item);
-              return ret ? h("div", { class: "price-change " + retClass(ret) }, ret) : null;
+              const { ret, alt, altTitle } = projectedReturn(item);
+              if (!ret) return null;
+              return h(
+                "div",
+                { class: "price-block" },
+                h("div", { class: "price-change " + retClass(ret) }, ret),
+                alt ? h("div", { class: "price-change-alt", title: altTitle }, alt) : null
+              );
             })()
           ),
           tiles.length ? h("div", { class: "metrics-grid" }, tiles) : null,
